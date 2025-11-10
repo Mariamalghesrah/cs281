@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q&A — CS281</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+<header>
+  <div class="logo">
+    <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+    <div><strong>Strathclyde Q&amp;A</strong><div style="font-size:12px;color:var(--muted)">CS281</div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <span id="userLabel">Guest</span> · <span id="roleLabel">Not logged in</span> · <span id="emailLabel" style="color:var(--muted);font-size:13px"></span>
+    <button id="notifyBtn" class="btn secondary" style="display:none;">🔔 Notifications</button>
+    <button id="historyBtn" class="btn secondary" style="display:none;">📜 History</button>
+    <button id="logoutBtn" class="btn" style="display:none;">Log out</button>
+  </div>
+</header>
+
+<nav>
+  <a href="index.html">Home</a>
+  <a href="schedule.html">Schedule</a>
+  <a href="qa.html">Q&amp;A</a>
+  <a href="course.html">Courses</a>
+  <a href="settings.html">Settings</a>
+</nav>
+
+<main class="card">
+<h2 id="qaTitle">Q&amp;A — Ask during lectures</h2>
+<div class="layout">
+  <div class="maincol">
+    <div id="composeArea" class="compose">
+      <label for="questionInput">Type your question</label>
+      <textarea id="questionInput" placeholder="Type your question here..."></textarea>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <label><input type="checkbox" id="anonCheck"> Ask anonymously</label>
+        <div style="flex:1"></div>
+        <button id="submitBtn" class="btn">Submit</button>
+      </div>
+      <div id="loginHint" style="margin-top:8px;color:var(--muted);display:none">Please log in to post questions.</div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="display:flex;gap:8px;align-items:center">
+          <label for="searchInput" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">Search questions</label>
+          <input id="searchInput" class="input" placeholder="Search questions...">
+          <div>Showing <strong id="shownCount">0</strong> of <strong id="totalCount">0</strong></div>
+        </div>
+        <button id="sortBtn" class="btn secondary">Recent</button>
+      </div>
+      <div class="qlist" id="questionList"></div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="card" style="padding:12px">
+      <strong>Stats</strong>
+      <div style="margin-top:10px">Total questions: <span id="totalQuestions">0</span></div>
+      <hr style="margin:12px 0">
+      <strong>Accessibility</strong>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+        <button id="readAll" class="btn secondary">Read All</button>
+      </div>
+    </div>
+  </aside>
+</div>
+</main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div id="notifPanel" style="display:none;position:fixed;right:20px;bottom:80px;width:280px;
+background:white;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.15);
+padding:10px 12px;max-height:300px;overflow-y:auto;">
+  <strong>Notifications</strong>
+  <div id="notifList" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:#333;"></div>
+</div>
+
+<div id="historyPanel" style="display:none;position:fixed;right:20px;bottom:80px;width:320px;
+background:white;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.15);
+padding:10px 12px;max-height:360px;overflow-y:auto;">
+  <strong>Question History</strong>
+  <div id="historyList" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:#333;"></div>
+</div>
+
+<script>
+(function(){
+  function shortBeep(freq=880, dur=0.08, vol=0.06){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type='sine'; o.frequency.value=freq; g.gain.value=vol;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); setTimeout(()=>{ o.stop(); ctx.close(); }, dur*1000);
+    }catch(e){}
+  }
+
+  function showToast(msg){
+    const toast=document.getElementById('toast');
+    toast.textContent=msg; toast.classList.add('show');
+    setTimeout(()=>toast.classList.remove('show'),2600);
+  }
+
+  const qlist=document.getElementById('questionList');
+  const totalQuestions=document.getElementById('totalQuestions');
+  const shownCount=document.getElementById('shownCount');
+  const totalCount=document.getElementById('totalCount');
+  const searchInput=document.getElementById('searchInput');
+  const sortBtn=document.getElementById('sortBtn');
+  const readAllBtn=document.getElementById('readAll');
+  const qInput=document.getElementById('questionInput');
+  const qaTitle=document.getElementById('qaTitle');
+  const submitBtn=document.getElementById('submitBtn');
+
+  // Set the current course in the title depending on role
+  function updateQATitle(){
+    const sess = getSession();
+    const course = (sess && sess.role === 'lecturer') ? sess.course : (localStorage.getItem('current_course') || 'General');
+    qaTitle.textContent = `Q&A — ${course}`;
+  }
+  const anonCheck=document.getElementById('anonCheck');
+  const logoutBtn=document.getElementById('logoutBtn');
+  const userLabel=document.getElementById('userLabel');
+  const roleLabel=document.getElementById('roleLabel');
+  const loginHint=document.getElementById('loginHint');
+  const composeArea=document.getElementById('composeArea');
+
+  function getSession(){ try{return JSON.parse(localStorage.getItem('qa_user')||'null');}catch(e){return null;} }
+  // Require login to view Q&A
+  if(!getSession()){ window.location.href = 'index.html'; return; }
+  function setSession(u){ localStorage.setItem('qa_user', JSON.stringify(u)); }
+  function clearSession(){ localStorage.removeItem('qa_user'); }
+
+  let questions=JSON.parse(localStorage.getItem('qa_questions')||'null')||[];
+  let idCounter=questions.reduce((m,q)=>Math.max(m,q.id),0)+1;
+
+  function applySession(){
+    const s=getSession();
+    if(s){
+      userLabel.textContent=s.name;
+      roleLabel.textContent=s.role==='lecturer'?'Lecturer':'Student';
+      const emailLabel = document.getElementById('emailLabel'); if(emailLabel) emailLabel.textContent = s.email || '';
+      logoutBtn.style.display='inline-block';
+      composeArea.style.display='block';
+      loginHint.style.display='none';
+    }else{
+      composeArea.style.display='block';
+      loginHint.style.display='block';
+    }
+  }
+  applySession();
+  updateQATitle();
+  logoutBtn.addEventListener('click',()=>{clearSession();location.href='index.html';});
+
+  submitBtn.addEventListener('click',submitQuestion);
+  searchInput.addEventListener('input',render);
+  sortBtn.addEventListener('click',()=>{sortByRecent=!sortByRecent;sortBtn.textContent=sortByRecent?'Recent':'Top';render();});
+  readAllBtn.addEventListener('click',()=>{const txt=questions.map(q=>q.text).join('. ');try{speechSynthesis.speak(new SpeechSynthesisUtterance(txt));}catch(e){showToast('Speech not available');}});
+
+  let sortByRecent=true;
+
+  function submitQuestion(){
+    const sess=getSession();
+    if(!sess){showToast('Please log in first');return;}
+    const text=qInput.value.trim();
+    if(!text){showToast('Type a question');return;}
+    const q={id:idCounter++,text,votes:0,author:anonCheck.checked?'Anonymous':sess.name,time:new Date().toLocaleTimeString(),answered:false,replies:[]};
+    questions.unshift(q);
+    localStorage.setItem('qa_questions',JSON.stringify(questions));
+
+    try {
+      const hkey = `history_${sess.name}`;
+      const harr = JSON.parse(localStorage.getItem(hkey) || '[]');
+      harr.unshift({ id: q.id, text: q.text, time: new Date().toLocaleString(), status: 'active' });
+      localStorage.setItem(hkey, JSON.stringify(harr));
+    } catch(e){ console.warn('History save error', e); }
+
+    qInput.value=''; shortBeep();
+    showToast('Question submitted ✅'); render(true);
+  }
+
+  function render(jump=false){
+    const s=searchInput.value.trim().toLowerCase();
+    let filtered=questions.filter(q=>!s||q.text.toLowerCase().includes(s));
+    if(sortByRecent)filtered.sort((a,b)=>b.id-a.id);else filtered.sort((a,b)=>b.votes-a.votes);
+    qlist.innerHTML='';
+    filtered.forEach(q=>{
+      const el=document.createElement('div'); el.className='card-q';
+      el.innerHTML=`
+        <div class="vote"><button class="up">▲</button><div class="count">${q.votes}</div><button class="down">▼</button></div>
+        <div class="qbody">
+          <div class="qtext" data-id="${q.id}">${escapeHtml(q.text)}</div>
+          <div class="meta">${q.author} · ${q.time}</div>
+          <div class="actions">
+            <button class="reply btn secondary" data-id="${q.id}">Reply</button>
+            <button class="read btn secondary" data-id="${q.id}">🔊 Read</button>
+          </div>
+          <div class="replylist"></div>
+        </div>`;
+      el.querySelector('.up').onclick=()=>{q.votes++;save();render();};
+      el.querySelector('.down').onclick=()=>{if(q.votes>0)q.votes--;save();render();};
+      el.querySelector('.read').onclick=()=>{try{speechSynthesis.speak(new SpeechSynthesisUtterance(q.text));}catch(e){showToast('Speech not available');}};
+      el.querySelector('.reply').onclick=()=>openReply(el,q);
+      const rl=el.querySelector('.replylist');
+      if(q.replies)q.replies.forEach(r=>{
+        const rr=document.createElement('div');
+        rr.className='replybox';
+        rr.innerHTML=`<div style="font-size:13px;color:var(--muted)"><strong>${r.by}</strong> · ${r.time}</div><div>${r.text}</div>`;
+        rl.appendChild(rr);
+      });
+      qlist.appendChild(el);
+    });
+
+    document.querySelectorAll('.card-q').forEach(card=>{
+      const id=parseInt(card.querySelector('.qtext').dataset.id,10);
+      const q=filtered.find(x=>x.id===id);
+      const actions=card.querySelector('.actions');
+      const sess=getSession();
+
+      
+      const editBtn=document.createElement('button');
+      editBtn.className='edit btn secondary';
+      editBtn.textContent='Edit';
+      editBtn.addEventListener('click',()=>openEdit(card,q));
+      actions.appendChild(editBtn);
+
+      if(sess && (sess.role==='lecturer'||sess.name===q.author)){
+        const delBtn=document.createElement('button');
+        delBtn.className='delete btn secondary';
+        delBtn.textContent='Delete';
+        delBtn.addEventListener('click',()=>{
+          if(confirm('Are you sure you want to delete this question?')){
+            const idx=questions.findIndex(x=>x.id===q.id);
+            if(idx>-1){
+              questions.splice(idx,1); save(); shortBeep(520,0.06,0.05);
+
+              try{
+                if(sess && sess.role !== 'lecturer' && sess.name === q.author){
+                  const hkey = `history_${sess.name}`;
+                  const harr = JSON.parse(localStorage.getItem(hkey) || '[]');
+                  const idx2 = harr.findIndex(x=>x.id===q.id);
+                  if(idx2>-1){ harr[idx2].status='deleted'; harr[idx2].time = new Date().toLocaleString(); localStorage.setItem(hkey, JSON.stringify(harr)); }
+                }
+              }catch(e){ console.warn('History update error', e); }
+
+              showToast('Question deleted 🗑️'); render();
+            }
+          }
+        });
+        actions.appendChild(delBtn);
+      }
+    });
+
+    totalQuestions.textContent=questions.length;
+    shownCount.textContent=filtered.length;
+    totalCount.textContent=questions.length;
+    if(jump)window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function openEdit(card,q){
+    const sess=getSession();
+    if(!sess){showToast('Please log in to edit questions');return;}
+    if(sess.role!=='lecturer'&&sess.name!==q.author){showToast('You can only edit your own questions');return;}
+    if(card.querySelector('.editbox'))return;
+    const editBox=document.createElement('div'); editBox.className='replybox editbox';
+    editBox.innerHTML=`
+      <textarea style="width:100%;min-height:80px;border-radius:8px;padding:8px">${q.text}</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="save btn">Save</button>
+        <button class="cancel btn secondary">Cancel</button>
+      </div>`;
+    const ta=editBox.querySelector('textarea');
+    card.querySelector('.qbody').appendChild(editBox);
+    editBox.querySelector('.cancel').onclick=()=>editBox.remove();
+    editBox.querySelector('.save').onclick=()=>{
+      const newText=ta.value.trim();
+      if(!newText){showToast('Question cannot be empty');return;}
+      q.text=newText; save(); showToast('Question updated ✅');
+
+      try{
+        const editor = getSession();
+        if(editor && editor.role !== 'lecturer' && editor.name === q.author){
+          const hkey = `history_${editor.name}`;
+          const harr = JSON.parse(localStorage.getItem(hkey) || '[]');
+          const idx = harr.findIndex(x=>x.id===q.id);
+          if(idx>-1){ harr[idx].status = 'edited'; harr[idx].time = new Date().toLocaleString(); localStorage.setItem(hkey, JSON.stringify(harr)); }
+        }
+      }catch(e){ console.warn('History update error', e); }
+
+      editBox.remove(); render();
+    };
+    ta.focus();
+  }
+
+  function openReply(el,q){
+    const sess=getSession();
+    if(!sess||sess.role!=='lecturer'){showToast('Only lecturer can reply');return;}
+    if(el.querySelector('.replybox')){el.querySelector('.replybox').remove();return;}
+    const box=document.createElement('div'); box.className='replybox';
+    box.innerHTML='<textarea placeholder="Write a reply..." style="width:100%;min-height:70px;border-radius:8px;padding:8px"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="post btn">Post Reply</button><button class="cancel btn secondary">Cancel</button></div>';
+    el.querySelector('.qbody').appendChild(box);
+    const ta=box.querySelector('textarea');
+    box.querySelector('.post').onclick=()=>{
+      const txt=ta.value.trim();
+      if(!txt){showToast('Reply cannot be empty');return;}
+      q.replies=q.replies||[];
+      q.replies.push({by:sess.name,text:txt,time:new Date().toLocaleTimeString()});
+      q.answered=true; box.remove();
+
+      save();
+      showToast('Reply posted ✅');
+      render();
+
+      try {
+        const note = {
+          text: `${sess.name} replied to your question: "${q.text.substring(0,40)}..."`,
+          time: new Date().toLocaleTimeString()
+        };
+        const notifKey = `notif_${q.author}`;
+        const existing = JSON.parse(localStorage.getItem(notifKey) || '[]');
+        existing.unshift(note);
+        localStorage.setItem(notifKey, JSON.stringify(existing));
+
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(); const gain = ctx.createGain();
+        osc.frequency.value = 660; gain.gain.value = 0.06;
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); setTimeout(()=>{osc.stop();ctx.close();},300);
+      } catch(e){console.warn('Notification error',e);}
+    };
+    box.querySelector('.cancel').onclick=()=>box.remove();
+    ta.focus();
+  }
+
+  function save(){localStorage.setItem('qa_questions',JSON.stringify(questions));}
+  function escapeHtml(s){return (s+'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
+
+  render();
+
+  const notifBtn = document.getElementById('notifyBtn');
+  const notifPanel = document.getElementById('notifPanel');
+  const notifList = document.getElementById('notifList');
+
+  // History UI elements
+  const historyBtn = document.getElementById('historyBtn');
+  const historyPanel = document.getElementById('historyPanel');
+  const historyList = document.getElementById('historyList');
+
+  function saveHistoryEntry(studentName, entry){
+    try{
+      const key = `history_${studentName}`;
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
+      arr.unshift(entry);
+      localStorage.setItem(key, JSON.stringify(arr));
+    }catch(e){console.warn('History save error', e);} 
+  }
+
+  function updateHistoryStatus(studentName, qid, status){
+    try{
+      const key = `history_${studentName}`;
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
+      const idx = arr.findIndex(x=>x.id===qid);
+      if(idx>-1){ arr[idx].status = status; arr[idx].time = new Date().toLocaleString(); localStorage.setItem(key, JSON.stringify(arr)); }
+    }catch(e){console.warn('History update error', e);} 
+  }
+
+  function loadNotifications(){
+    const sess = getSession();
+    if(!sess) return;
+    const key = `notif_${sess.name}`;
+    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+    notifList.innerHTML = '';
+    if(arr.length === 0){ notifList.innerHTML = '<div>No notifications yet.</div>'; return; }
+    arr.forEach(n=>{
+      const div = document.createElement('div');
+      div.style.padding='6px 8px';
+      div.style.border='1px solid #eee';
+      div.style.borderRadius='8px';
+      div.style.background='#f9f9f9';
+      div.textContent = `${n.time} — ${n.text}`;
+      notifList.appendChild(div);
+    });
+  }
+
+  function loadHistory(){
+    const sess = getSession();
+    if(!sess) return;
+    const key = `history_${sess.name}`;
+    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+    historyList.innerHTML = '';
+    if(arr.length === 0){ historyList.innerHTML = '<div>No question history yet.</div>'; return; }
+    arr.forEach(h=>{
+      const div = document.createElement('div');
+      div.style.padding='6px 8px';
+      div.style.border='1px solid #eee';
+      div.style.borderRadius='8px';
+      div.style.background='#f9f9f9';
+      const txt = (h.text||'').length>60 ? (h.text.substring(0,60)+'...') : h.text;
+      const statusLabel = h.status==='active'?'Active':(h.status==='edited'?'Edited':'Deleted');
+      div.textContent = `${h.time} — ${txt} — ${statusLabel}`;
+      historyList.appendChild(div);
+    });
+  }
+
+  if(notifBtn){
+    notifBtn.addEventListener('click', ()=>{
+      if(notifPanel.style.display==='none'){
+        loadNotifications();
+        notifPanel.style.display='block';
+      } else notifPanel.style.display='none';
+    });
+  }
+
+  if(historyBtn){
+    historyBtn.addEventListener('click', ()=>{
+      if(historyPanel.style.display==='none'){
+        loadHistory();
+        historyPanel.style.display='block';
+      } else historyPanel.style.display='none';
+    });
+  }
+
+  (function(){
+    const sess=getSession();
+    if(sess && notifBtn){ notifBtn.style.display='inline-block'; }
+    if(sess && historyBtn && sess.role==='student'){ historyBtn.style.display='inline-block'; }
+  })();
+
+})();
+</script>
+</body>
+</html>

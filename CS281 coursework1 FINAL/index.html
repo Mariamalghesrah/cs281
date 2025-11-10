@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CS281 — Login</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<!-- 
+===============================
+   DEMO LOGIN CREDENTIALS
+   (For testing only — remove before submission)
+===============================
+
+📘 Lecturers:
+  Email: dr.mubashar@strath.ac.uk   | Password: cs281
+  Email: dr.aisha@strath.ac.uk      | Password: cs280
+  Email: mr.omar@strath.ac.uk       | Password: cs250
+  Email: dr.fatima@strath.ac.uk     | Password: cs220
+  Email: dr.lina@strath.ac.uk       | Password: cs290
+
+🎓 Students (Examples):
+  Email: mariam@student.com         | Password: student1
+  Email: ali@student.com            | Password: student2
+  Email: samir@student.com          | Password: student3
+
+Notes:
+- Lecturers are auto-linked to their own courses after login.
+- Students can view all courses and join Q&A.
+- This comment is for demo purposes only and should not appear in the live site.
+-->
+<div class="container">
+<header>
+  <div class="logo">
+    <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+    <div><strong>Strathclyde Q&A</strong><div style="font-size:12px;color:var(--muted)">CS281 — User & Data Modelling</div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <span id="userLabel">Guest</span> · <span id="roleLabel">Not logged in</span> · <span id="emailLabel" style="color:var(--muted);font-size:13px"></span>
+  </div>
+</header>
+<nav>
+  <a href="index.html">Home</a>
+  <a href="schedule.html">Schedule</a>
+  <a href="qa.html">Q&A</a>
+  <a href="course.html">Courses</a>
+  <a href="settings.html">Settings</a>
+</nav>
+<main class="card">
+<h2>Login</h2>
+<p>Please log in with your details. Lecturers will need additional credentials to access moderation tools.</p>
+
+<div style="margin:16px 0;padding:12px;border-radius:8px;background:#f5f5f5;font-size:14px">
+  <div style="font-weight:bold;margin-bottom:12px;color:#2d5986">Demo Login Credentials (For Testing)</div>
+  
+  <div style="margin-bottom:12px">
+    <div style="font-weight:600;color:#1a75ff;margin-bottom:4px">📘 Lecturers:</div>
+    <div style="display:grid;grid-template-columns:auto auto;gap:12px;margin-left:12px">
+      <div>dr.mubashar@strath.ac.uk</div><div>Password: cs281</div>
+      <div>dr.aisha@strath.ac.uk</div><div>Password: cs280</div>
+      <div>mr.omar@strath.ac.uk</div><div>Password: cs250</div>
+      <div>dr.fatima@strath.ac.uk</div><div>Password: cs220</div>
+      <div>dr.lina@strath.ac.uk</div><div>Password: cs290</div>
+    </div>
+  </div>
+
+  <div>
+    <div style="font-weight:600;color:#1a75ff;margin-bottom:4px">🎓 Students:</div>
+    <div style="display:grid;grid-template-columns:auto auto;gap:12px;margin-left:12px">
+      <div>mariam@student.com</div><div>Password: student1</div>
+      <div>ali@student.com</div><div>Password: student2</div>
+      <div>samir@student.com</div><div>Password: student3</div>
+    </div>
+  </div>
+
+  <div style="margin-top:12px;font-size:13px;color:#666">
+    Note: Lecturers are auto-linked to their courses after login. Students can view all courses.
+  </div>
+</div>
+
+<form id="loginForm">
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div style="flex:1;min-width:180px">
+      <label for="role">Role</label>
+      <select name="role" class="input" id="role">
+        <option value="student">Student</option>
+        <option value="lecturer">Lecturer</option>
+      </select>
+    </div>
+    <div style="flex:1;min-width:220px">
+      <label for="email">Email</label>
+      <input class="input" type="email" id="email" name="email" placeholder="Enter your email" required>
+    </div>
+  </div>
+  <div style="margin-top:10px;display:flex;gap:8px">
+    <div style="flex:1">
+      <label for="password">Password</label>
+      <input class="input" type="password" id="password" name="password" placeholder="Enter your password" required>
+    </div>
+  </div>
+  <div style="margin-top:12px;display:flex;gap:8px"><button class="btn" type="submit">Log in</button><a class="btn secondary" href="qa.html">Go to Q&A (view only)</a></div>
+</form>
+</main></div>
+
+<script>
+(function(){
+  // Known lecturers mapped to their emails, passwords and assigned courses
+  const lecturers = {
+    "dr.mubashar@strath.ac.uk": { name: "Dr. Mubashar", course: "CS281 - Data Modelling", password: "cs281" },
+    "dr.aisha@strath.ac.uk": { name: "Dr. Aisha", course: "CS280 - Systems & Architecture", password: "cs280" },
+    "mr.omar@strath.ac.uk": { name: "Mr. Omar", course: "CS250 - Programming in Java", password: "cs250" },
+    "dr.fatima@strath.ac.uk": { name: "Dr. Fatima", course: "CS220 - Networks", password: "cs220" },
+    "dr.lina@strath.ac.uk": { name: "Dr. Lina", course: "CS290 - AI Fundamentals", password: "cs290" }
+  };
+  const loginForm = document.getElementById('loginForm');
+  const userLabel = document.getElementById('userLabel');
+  const roleLabel = document.getElementById('roleLabel');
+  const emailLabel = document.getElementById('emailLabel');
+  const roleEl = document.getElementById('role');
+  const emailEl = document.getElementById('email');
+  const passwordEl = document.getElementById('password');
+
+  function showToast(msg){ alert(msg); }
+  function setUser(u){ localStorage.setItem('qa_user', JSON.stringify(u)); }
+
+  function updateUI(){
+    try{
+      const s = JSON.parse(localStorage.getItem('qa_user')||'null');
+      if(s){
+        userLabel.textContent = s.name;
+        roleLabel.textContent = s.role==='lecturer' ? 'Lecturer' : 'Student';
+        // show email in header when available
+        emailLabel.textContent = s.email || '';
+      } else {
+        userLabel.textContent = 'Guest';
+        roleLabel.textContent = 'Not logged in';
+      }
+    }catch(e){}
+  }
+
+  updateUI();
+
+  loginForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    const role = (roleEl.value||'').trim();
+    const email = (emailEl.value||'').trim().toLowerCase();
+    const password = (passwordEl.value||'').trim();
+
+    if(role === 'student'){
+      if(!email || !password){ showToast('Please enter both email and password.'); return; }
+      const username = email.split('@')[0] || email;
+      setUser({ name: username, email: email, role: 'student' });
+      showToast('Welcome, Student ✅');
+      location.href = 'schedule.html';
+      return;
+    }
+
+    if(role === 'lecturer'){
+      const lecturer = lecturers[email];
+      if(lecturer && password === lecturer.password){
+        setUser({ name: lecturer.name, email: email, role: 'lecturer', course: lecturer.course });
+        alert('Welcome, ' + lecturer.name);
+        location.href = 'schedule.html';
+        return;
+      }
+      showToast('Invalid lecturer credentials');
+      return;
+    }
+
+    showToast('Invalid login. Please check your credentials.');
+  });
+})();
+</script>
+</body></html>

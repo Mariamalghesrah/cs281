@@ -1,0 +1,178 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Course — CS281</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="container"><header><div class="logo"><img src="logo.png" alt="Logo" onerror="this.style.display='none'"><div><strong>Strathclyde Q&A</strong><div style="font-size:12px;color:var(--muted)">CS281</div></div></div><div style="display:flex;align-items:center;gap:8px"><span id="userLabel">Guest</span> · <span id="roleLabel">Not logged in</span> · <span id="emailLabel" style="color:var(--muted);font-size:13px"></span> <button id="logoutBtn" class="btn" style="display:none;margin-left:8px">Log out</button></div></header>
+<nav>
+  <a href="index.html">Home</a>
+  <a href="schedule.html">Schedule</a>
+  <a href="qa.html">Q&A</a>
+  <a href="course.html">Courses</a>
+  <a href="settings.html">Settings</a>
+</nav>
+<main class="card">
+  <h2>Courses</h2>
+  <div id="coursesList" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"></div>
+</main>
+</div>
+
+<script>
+(function(){
+  const user = JSON.parse(localStorage.getItem('qa_user') || 'null');
+  const userLabel = document.getElementById('userLabel');
+  const roleLabel = document.getElementById('roleLabel');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  if(!user){
+    alert('Please log in first to access this page');
+    window.location.href = 'index.html';
+    return;
+  }
+
+  if(user){
+    userLabel.textContent = user.name;
+    roleLabel.textContent = user.role === 'lecturer' ? 'Lecturer' : 'Student';
+    const emailLabel = document.getElementById('emailLabel'); if(emailLabel) emailLabel.textContent = user.email || '';
+    logoutBtn.style.display = 'inline-block';
+  } else {
+    userLabel.textContent = 'Guest';
+    roleLabel.textContent = 'Not logged in';
+    logoutBtn.style.display = 'none';
+  }
+
+  if(logoutBtn){
+    logoutBtn.addEventListener('click', ()=>{
+      localStorage.removeItem('qa_user');
+      window.location.href = 'index.html';
+    });
+  }
+
+  // Sample courses data
+  const courses = [
+    {
+      code: 'CS281',
+      title: 'Data Modelling',
+      lecturer: 'Dr. Mubashar',
+      description: 'Covers entity modelling and relational database design.',
+      objectives: 'Understand how to represent data logically using ER models.',
+      assessment: 'Coursework + Exam',
+      contact: 'dr.mubashar@strath.ac.uk'
+    },
+    {
+      code: 'CS280',
+      title: 'Systems & Architecture',
+      lecturer: 'Dr. Aisha',
+      description: 'Introduction to computer systems and architecture concepts.',
+      objectives: 'Describe basic CPU, memory and I/O architecture.',
+      assessment: 'Lab work + Exam',
+      contact: 'dr.aisha@strath.ac.uk'
+    },
+    {
+      code: 'CS250',
+      title: 'Programming in Java',
+      lecturer: 'Mr. Omar',
+      description: 'Java programming fundamentals and object-oriented design.',
+      objectives: 'Implement data structures and algorithms in Java.',
+      assessment: 'Assignments + Practical',
+      contact: 'omar@strath.ac.uk'
+    },
+    {
+      code: 'CS220',
+      title: 'Networks',
+      lecturer: 'Dr. Fatima',
+      description: 'Network layers, protocols and architectures.',
+      objectives: 'Explain TCP/IP, routing and switching fundamentals.',
+      assessment: 'Coursework + Labs',
+      contact: 'dr.fatima@strath.ac.uk'
+    },
+    {
+      code: 'CS290',
+      title: 'AI Fundamentals',
+      lecturer: 'Dr. Lina',
+      description: 'Introductory AI concepts including ML basics.',
+      objectives: 'Understand supervised and unsupervised learning.',
+      assessment: 'Project + Exam',
+      contact: 'dr.lina@strath.ac.uk'
+    }
+  ];
+
+  function createCourseCard(c){
+    const card = document.createElement('div');
+    card.className = 'card-q';
+    card.style.display = 'flex';
+    card.style.flexDirection = 'column';
+    card.style.padding = '12px';
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:800;font-size:16px">${c.code} – ${c.title}</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:6px">Lecturer: <strong>${c.lecturer}</strong></div>
+        </div>
+        <div>
+          <button class="btn" data-code="${c.code}">View details</button>
+        </div>
+      </div>
+      <div class="course-details" style="display:none;margin-top:10px;border-top:1px solid var(--card-border);padding-top:10px">
+        <div><strong>Description:</strong> <span class="desc">${c.description}</span></div>
+        <div style="margin-top:6px"><strong>Objectives:</strong> <span class="obj">${c.objectives}</span></div>
+        <div style="margin-top:6px"><strong>Assessment:</strong> <span class="assess">${c.assessment}</span></div>
+        <div style="margin-top:6px"><strong>Contact:</strong> <a href="mailto:${c.contact}">${c.contact}</a></div>
+      </div>
+    `;
+    const btn = card.querySelector('button');
+    const details = card.querySelector('.course-details');
+    btn.addEventListener('click', ()=>{
+      const open = details.style.display === 'block';
+      details.style.display = open ? 'none' : 'block';
+      btn.textContent = open ? 'View details' : 'Hide details';
+    });
+    return card;
+  }
+
+  function renderCourses(){
+    const list = document.getElementById('coursesList');
+    list.innerHTML = '';
+    // If lecturer, show only their course
+    if(user && user.role === 'lecturer'){
+      const target = courses.find(c => (`${c.code} - ${c.title}` === user.course) || (c.code === user.course));
+      if(target){
+        const card = createCourseCard(target);
+        // Expand details by default
+        const details = card.querySelector('.course-details');
+        const btn = card.querySelector('button');
+        if(details){ details.style.display = 'block'; }
+        if(btn){ btn.textContent = 'Hide details'; }
+        // Add a Go to Q&A button for lecturer
+        const extra = document.createElement('div');
+        extra.style.marginTop = '8px';
+        const qaBtn = document.createElement('button');
+        qaBtn.className = 'btn';
+        qaBtn.textContent = 'Go to Q&A';
+        qaBtn.addEventListener('click', ()=>{
+          localStorage.setItem('current_course', user.course);
+          window.location.href = 'qa.html';
+        });
+        extra.appendChild(qaBtn);
+        card.appendChild(extra);
+        list.appendChild(card);
+      } else {
+        list.innerHTML = '<div style="padding:12px;color:var(--muted)">No course assigned to your account.</div>';
+      }
+      return;
+    }
+
+    // Default: show all courses for students
+    courses.forEach(c=> list.appendChild(createCourseCard(c)));
+  }
+
+  // Apply any saved theme settings
+  try {
+    const theme = localStorage.getItem('qa_theme');
+    const fontSize = localStorage.getItem('qa_font');
+    document.documentElement.classList.remove('high-contrast','dyslexia','smart-invert');
+    if(theme) document.documentElement.classList.add(theme);
+    if(fontSize) document.documentElement.style.fontSize = fontSize + 'px';
+  } catch(e){}
+
+  renderCourses();
+})();
+</script>
+</body>
+</html>

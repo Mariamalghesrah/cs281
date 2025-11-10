@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schedule — CS281</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+<header>
+  <div class="logo">
+    <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+    <div><strong>Strathclyde Q&amp;A</strong><div style="font-size:12px;color:var(--muted)">CS281</div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <span id="userLabel">Guest</span> · <span id="roleLabel">Not logged in</span> · <span id="emailLabel" style="color:var(--muted);font-size:13px"></span>
+    <button id="logoutBtn" class="btn" style="display:none">Log out</button>
+  </div>
+</header>
+
+<nav>
+  <a href="index.html">Home</a>
+  <a href="schedule.html">Schedule</a>
+  <a href="qa.html">Q&amp;A</a>
+  <a href="course.html">Courses</a>
+  <a href="settings.html">Settings</a>
+</nav>
+
+<main class="card">
+  <h2>Today's Schedule</h2>
+  <div id="lecturerCard" style="display:none;margin-top:12px"></div>
+  <table id="scheduleTable" style="width:100%;border-collapse:collapse;margin-top:16px">
+    <thead>
+      <tr style="background:var(--bg)">
+        <th style="padding:12px;text-align:left;border-bottom:1px solid var(--card-border)">Time</th>
+        <th style="padding:12px;text-align:left;border-bottom:1px solid var(--card-border)">Course</th>
+        <th style="padding:12px;text-align:left;border-bottom:1px solid var(--card-border)">Lecturer</th>
+        <th style="padding:12px;text-align:left;border-bottom:1px solid var(--card-border)">Action</th>
+      </tr>
+    </thead>
+    <tbody id="scheduleBody">
+      <!-- Schedule rows will be populated by JavaScript -->
+    </tbody>
+  </table>
+</main>
+</div>
+
+<script>
+(function(){
+  // User session management
+  function getSession(){ try{ return JSON.parse(localStorage.getItem('qa_user')||'null'); }catch(e){ return null; } }
+  
+  const user = getSession();
+  // Require login to view schedule
+  if(!user){ window.location.href = 'index.html'; return; }
+  const userLabel = document.getElementById('userLabel');
+  const roleLabel = document.getElementById('roleLabel');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  if(user){
+    userLabel.textContent = user.name;
+    roleLabel.textContent = user.role === 'lecturer' ? 'Lecturer' : 'Student';
+    const emailLabel = document.getElementById('emailLabel'); if(emailLabel) emailLabel.textContent = user.email || '';
+    logoutBtn.style.display = 'inline-block';
+  } else {
+    userLabel.textContent = 'Guest';
+    roleLabel.textContent = 'Not logged in';
+    logoutBtn.style.display = 'none';
+  }
+
+  logoutBtn.addEventListener('click', () => {
+    localStorage.removeItem('qa_user');
+    window.location.href = 'index.html';
+  });
+
+  // Schedule data
+  const schedule = [
+    { time: '08:00–09:00', course: 'CS281 – Data Modelling', lecturer: 'Dr. Mubashar' },
+    { time: '09:15–10:15', course: 'CS280 – Systems', lecturer: 'Dr. Aisha' },
+    { time: '10:30–11:30', course: 'CS250 – Programming in Java', lecturer: 'Mr. Omar' },
+    { time: '11:45–12:45', course: 'CS220 – Networks', lecturer: 'Dr. Fatima' },
+    { time: '13:00–14:00', course: 'CS290 – AI Fundamentals', lecturer: 'Dr. Lina' }
+  ];
+
+  function joinQA(course) {
+    localStorage.setItem('current_course', course);
+    window.location.href = 'qa.html';
+  }
+
+  function isActiveClass(timeSlot) {
+    // Optional: Time-based access control
+    // Uncomment and modify this code to enable time-based restrictions
+    /*
+    const now = new Date();
+    const [start, end] = timeSlot.split('–').map(t => {
+      const [h, m] = t.split(':').map(Number);
+      const d = new Date();
+      d.setHours(h, m);
+      return d;
+    });
+    return now >= start && now <= end;
+    */
+    return true; // For now, all classes are accessible
+  }
+
+  function populateSchedule() {
+    const tbody = document.getElementById('scheduleBody');
+    tbody.innerHTML = '';
+    
+    schedule.forEach(slot => {
+      const row = document.createElement('tr');
+      row.style.borderBottom = '1px solid var(--card-border)';
+      
+      const isActive = isActiveClass(slot.time);
+      const buttonClass = isActive ? 'btn' : 'btn secondary';
+      const buttonDisabled = !isActive ? 'disabled' : '';
+      
+      row.innerHTML = `
+        <td style="padding:12px">${slot.time}</td>
+        <td style="padding:12px">${slot.course}</td>
+        <td style="padding:12px">${slot.lecturer}</td>
+        <td style="padding:12px">
+          <button class="${buttonClass}" onclick="joinQA('${slot.course}')" ${buttonDisabled}>
+            Join Q&A
+          </button>
+        </td>
+      `;
+      tbody.appendChild(row);
+    });
+  }
+
+  // Theme management
+  try {
+    const theme = localStorage.getItem('qa_theme');
+    const fontSize = localStorage.getItem('qa_font');
+    document.documentElement.classList.remove('high-contrast','dyslexia','smart-invert');
+    if(theme) document.documentElement.classList.add(theme);
+    if(fontSize) document.documentElement.style.fontSize = fontSize + 'px';
+  } catch(e){}
+
+  function renderLecturerView(){
+    const card = document.getElementById('lecturerCard');
+    const table = document.getElementById('scheduleTable');
+    if(!user) return;
+    table.style.display = 'none';
+    card.style.display = 'block';
+    const course = user.course || 'Your course';
+    card.innerHTML = `
+      <div style="padding:16px;border-radius:8px;background:var(--card);box-shadow:var(--shadow)">
+        <div style="font-size:18px;font-weight:700">Welcome, ${user.name}</div>
+        <div style="margin-top:8px;color:var(--muted)">You are the lecturer for:</div>
+        <div style="margin-top:8px;font-weight:800">${course}</div>
+        <div style="margin-top:12px"><button id="lectQaBtn" class="btn">Go to Q&amp;A</button></div>
+      </div>
+    `;
+    const btn = document.getElementById('lectQaBtn');
+    if(btn){
+      btn.addEventListener('click', ()=>{
+        localStorage.setItem('current_course', user.course);
+        window.location.href = 'qa.html';
+      });
+    }
+  }
+
+  // Initialize view depending on user role
+  if(user && user.role === 'lecturer'){
+    renderLecturerView();
+  } else {
+    populateSchedule();
+  }
+
+  // Make joinQA available globally
+  window.joinQA = joinQA;
+})();
+</script>
+</body>
+</html>

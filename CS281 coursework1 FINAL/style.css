@@ -1,0 +1,213 @@
+
+:root{
+  --accent:#002b80;
+  --accent-2:#ff8a00;
+  --bg:#f8fafc;
+  --card:#ffffff;
+  --text:#0f172a;
+  --muted:#6b7280;
+  --radius:10px;
+  --shadow:0 6px 18px rgba(2,6,23,0.06);
+  --card-border: rgba(2,6,23,0.04);
+  --font-small: 14px;
+  --font-medium: 16px;
+  --font-large: 18px;
+}
+*{box-sizing:border-box}
+body{font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial;margin:0;background:var(--bg);color:var(--text);padding:18px;font-size:var(--font-medium)}
+
+body.font-small {
+  font-size: var(--font-small);
+}
+body.font-medium {
+  font-size: var(--font-medium);
+}
+body.font-large {
+  font-size: var(--font-large);
+}
+.container{max-width:980px;margin:0 auto}
+header{background:var(--card);padding:12px 16px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--shadow)}
+.logo{display:flex;gap:20px;align-items:center}
+.logo img{width:150px;height:150px;border-radius:12px;object-fit:contain}
+.mark{width:50px;height:50px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#3b6bff);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+nav{display:flex;gap:10px;justify-content:center;margin-top:12px}
+nav a{color:white;background:var(--accent);padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:600}
+main.card{background:var(--card);padding:18px;border-radius:10px;box-shadow:var(--shadow);margin-top:16px}
+.input, textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eefc;font-size:15px;background:transparent}
+
+/* Add consistent spacing between labels and inputs */
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+/* Ensure inputs/selects/textareas have consistent spacing and sizing */
+input, .input, select, textarea {
+  margin-bottom: 18px;
+  padding: 8px;
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  box-sizing: border-box;
+}
+.btn{background:var(--accent);color:white;padding:10px 14px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+.btn.secondary{background:white;color:var(--accent);border:1px solid rgba(2,6,23,0.06)}
+
+.layout{display:grid;grid-template-columns:1fr 320px;gap:18px}
+@media(max-width:880px){.layout{grid-template-columns:1fr} .sidebar{order:2} .maincol{order:1}}
+.compose textarea{min-height:100px;resize:vertical;border:1px solid var(--card-border);background:linear-gradient(180deg,#fff,#fbfcff);padding:12px;border-radius:10px}
+.qlist{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.card-q{display:flex;gap:12px;padding:12px;border-radius:8px;border:1px solid var(--card-border);background:var(--card);box-shadow:none}
+.vote{width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:8px;background:#f6f8ff}
+.vote button{background:transparent;border:0;font-weight:800;color:var(--accent);cursor:pointer;font-size:16px}
+.count{font-weight:800;color:#0b254a}
+.qbody{flex:1}
+.qtext{margin:0 0 6px;font-size:15px}
+.meta{font-size:13px;color:var(--muted);margin-bottom:8px}
+.actions{display:flex;gap:8px}
+.pill{background:#f1f5f9;padding:6px 8px;border-radius:999px;font-size:13px;color:var(--muted);border:1px solid rgba(2,6,23,0.03)}
+
+.replybox{margin-top:8px;padding:10px;border-radius:8px;border:1px dashed rgba(2,6,23,0.04);background:#fbfdff}
+
+.toast{position:fixed;right:20px;bottom:20px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;padding:10px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(2,6,23,0.12);opacity:0;transform:translateY(10px);transition:all .28s ease;z-index:9999}
+.toast.show{opacity:1;transform:translateY(0)}
+
+.high-contrast {
+  background: #000 !important;
+  color: #FFD700 !important;
+}
+
+.high-contrast *:not(img) {
+  background: none !important;
+  border-color: #FFD700 !important;
+}
+
+.high-contrast header,
+.high-contrast main.card,
+.high-contrast .card-q {
+  background: #000 !important;
+  color: #FFD700 !important;
+  border: 1px solid #FFD700 !important;
+}
+
+.high-contrast nav a {
+  background: #000 !important;
+  color: #00BFFF !important;
+  border: 1px solid #FFD700 !important;
+}
+
+.high-contrast .btn {
+  background: #FFD700 !important;
+  color: #000 !important;
+  border: 2px solid #FFD700 !important;
+}
+
+.high-contrast .btn.secondary {
+  background: #000 !important;
+  color: #FFD700 !important;
+  border: 2px solid #FFD700 !important;
+}
+
+.high-contrast input,
+.high-contrast textarea,
+.high-contrast select {
+  background: #000 !important;
+  color: #FFD700 !important;
+  border: 1px solid #FFD700 !important;
+}
+
+.dyslexia {
+  background: #FAF4E4 !important;
+  color: #222E50 !important;
+  letter-spacing: 0.5px !important;
+  word-spacing: 1px !important;
+  line-height: 1.6 !important;
+  font-family: Arial, sans-serif !important;
+}
+
+.dyslexia header,
+.dyslexia main.card,
+.dyslexia .card-q {
+  background: #FFF !important;
+  color: #222E50 !important;
+  border: 1px solid rgba(34,46,80,0.1) !important;
+}
+
+.dyslexia nav a {
+  background: #4A90E2 !important;
+  color: #FFF !important;
+  font-weight: 600 !important;
+}
+
+.dyslexia .btn {
+  background: #4A90E2 !important;
+  color: #FFF !important;
+  border: none !important;
+}
+
+.dyslexia .btn.secondary {
+  background: #FFF !important;
+  color: #4A90E2 !important;
+  border: 2px solid #4A90E2 !important;
+}
+
+.dyslexia input,
+.dyslexia textarea,
+.dyslexia select {
+  background: #FFF !important;
+  color: #222E50 !important;
+  border: 2px solid rgba(34,46,80,0.2) !important;
+}
+
+.smart-invert {
+  background: #121212 !important;
+  color: #EAEAEA !important;
+}
+
+.smart-invert *:not(img) {
+  background: none !important;
+}
+
+.smart-invert header,
+.smart-invert main.card,
+.smart-invert .card-q {
+  background: #1E1E1E !important;
+  color: #EAEAEA !important;
+  border: 1px solid #333 !important;
+}
+
+.smart-invert nav a {
+  background: #333 !important;
+  color: #FFF !important;
+}
+
+.smart-invert .btn {
+  background: #444 !important;
+  color: #FFF !important;
+  border: none !important;
+}
+
+.smart-invert .btn.secondary {
+  background: #282828 !important;
+  color: #FFF !important;
+  border: 1px solid #444 !important;
+}
+
+.smart-invert input,
+.smart-invert textarea,
+.smart-invert select {
+  background: #282828 !important;
+  color: #EAEAEA !important;
+  border: 1px solid #444 !important;
+}
+
+.smart-invert img,
+.smart-invert video {
+  filter: none !important;
+}
+
+:focus {
+  outline: 3px solid #4A90E2 !important;
+  outline-offset: 3px !important;
+}
